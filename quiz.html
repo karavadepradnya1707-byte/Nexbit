@@ -1,0 +1,191 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Online Aptitude Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+  font-family:Poppins,sans-serif;
+  background:#f4f6fb;
+  display:flex;
+  justify-content:center;
+  padding:30px;
+}
+.container{
+  background:#fff;
+  width:850px;
+  padding:30px;
+  border-radius:16px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.15);
+}
+.top{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:20px;
+  font-weight:600;
+}
+.question{
+  font-size:20px;
+  margin-bottom:20px;
+}
+.option{
+  padding:14px;
+  border:2px solid #ddd;
+  border-radius:10px;
+  margin-bottom:12px;
+  cursor:pointer;
+  transition:0.3s;
+}
+.option.correct{
+  background:#43e97b;
+  color:white;
+  border-color:#43e97b;
+}
+.option.wrong{
+  background:#ff7675;
+  color:white;
+  border-color:#ff7675;
+}
+.option.disabled{
+  pointer-events:none;
+}
+button{
+  padding:12px 30px;
+  background:#667eea;
+  color:white;
+  border:none;
+  border-radius:25px;
+  cursor:pointer;
+  margin-top:15px;
+}
+.result{
+  text-align:center;
+}
+.stat{
+  font-size:18px;
+  margin:12px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="quizBox">
+  <div class="top">
+    <div id="user"></div>
+    <div id="timer">⏱ 0s</div>
+    <div id="count"></div>
+  </div>
+
+  <div class="question" id="question"></div>
+  <div id="options"></div>
+
+  <button onclick="nextQuestion()">Next</button>
+</div>
+
+<div class="container result" id="resultBox" style="display:none">
+  <h2>Test Completed 🎉</h2>
+  <div class="stat" id="finalScore"></div>
+  <div class="stat" id="timeTaken"></div>
+  <div class="stat" id="feedback"></div>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+const user = localStorage.getItem("user");
+if(!user) window.location.href="index.html";
+
+// 📌 Get selected category
+const category = localStorage.getItem("category");
+if(!category) location.href = "category.html";
+
+
+let questions=[], index=0, score=0;
+let answered=false;
+let time=0, timer;
+
+timer = setInterval(() => {
+  time++;
+  document.getElementById("timer").innerText = `⏱ ${time}s`;
+}, 1000);
+
+
+// Fetch questions from API
+fetch("https://opentdb.com/api.php?amount=5&type=multiple")
+  .then(res=>res.json())
+  .then(data=>{
+    questions=data.results;
+    loadQuestion();
+  });
+
+function loadQuestion(){
+  answered=false;
+  const q = questions[index];
+  count.innerText = `Q ${index+1}/5`;
+  question.innerHTML = q.question;
+
+  const opts = [...q.incorrect_answers, q.correct_answer]
+    .sort(()=>Math.random()-0.5);
+
+  options.innerHTML="";
+  opts.forEach(opt=>{
+    const div=document.createElement("div");
+    div.className="option";
+    div.innerHTML=opt;
+    div.onclick=()=>selectOption(div,opt,q.correct_answer);
+    options.appendChild(div);
+  });
+}
+
+function selectOption(el, value, correct){
+  if(answered) return;
+  answered=true;
+
+  document.querySelectorAll(".option").forEach(o=>{
+    o.classList.add("disabled");
+    if(o.innerHTML===correct) o.classList.add("correct");
+  });
+
+  if(value===correct){
+    score++;
+  } else {
+    el.classList.add("wrong");
+  }
+}
+
+function nextQuestion(){
+  if(!answered) return alert("Select an option");
+  index++;
+  if(index<questions.length){
+    loadQuestion();
+  } else {
+    endTest();
+  }
+}
+
+function endTest(){
+  clearInterval(timer);
+  quizBox.style.display="none";
+  resultBox.style.display="block";
+
+  finalScore.innerText = `Score: ${score} / ${questions.length}`;
+  timeTaken.innerText = `Time Taken: ${time} seconds`;
+
+  let msg="Needs Improvement";
+  if(score===questions.length) msg="Outstanding Performance 🌟";
+  else if(score>=3) msg="Good Job 👍";
+  feedback.innerText = msg;
+}
+
+function logout(){
+  localStorage.clear();
+  location.href="index.html";
+}
+</script>
+
+</body>
+</html>
